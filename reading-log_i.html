@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>독서 기록</title>
+<style>
+  :root{
+    --bg:#E9E9EE;
+    --card:rgba(255,255,255,0.86);
+    --ink:#1C1C1E;
+    --sub:#8E8E93;
+    --hair:rgba(60,60,67,0.13);
+    --blue:#0A84FF;
+    --blue-soft:rgba(10,132,255,0.16);
+    --green:#30D158;
+    --red:#FF3B30;
+    --black-bar:#1C1C1E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, #F5F0FF 0%, transparent 45%),
+      radial-gradient(circle at 100% 10%, #EAF5FF 0%, transparent 40%),
+      var(--bg);
+    min-height:100vh;
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+      "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    color:var(--ink);
+    display:flex; justify-content:center;
+    padding:28px 14px 60px;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{width:100%;max-width:430px;}
+
+  .header{padding:4px 6px 18px;}
+  .app-title{font-size:26px;font-weight:800;letter-spacing:-0.02em;margin:0 0 8px;}
+  .period-pill{
+    display:inline-flex;align-items:center;gap:6px;background:var(--card);
+    backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.6);
+    padding:6px 12px;border-radius:999px;font-size:12.5px;color:var(--sub);font-weight:600;
+    box-shadow:0 1px 2px rgba(0,0,0,0.04);
+  }
+  .period-pill b{color:var(--ink);font-weight:700;}
+
+  .section-label{font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:0.06em;margin:22px 8px 8px;display:flex;justify-content:space-between;align-items:center;}
+  .section-label .mini-btn{
+    text-transform:none;font-size:12.5px;font-weight:700;color:var(--blue);cursor:pointer;
+  }
+
+  /* stats row */
+  .stats-row{display:flex;gap:10px;}
+  .stat-tile{
+    flex:1;background:var(--card);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.6);
+    border-radius:18px;padding:12px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.05);
+  }
+  .stat-tile .n{font-size:20px;font-weight:800;}
+  .stat-tile .l{font-size:10.5px;color:var(--sub);font-weight:600;margin-top:2px;}
+
+  /* calendar */
+  .cal-card{
+    background:var(--card);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.6);
+    border-radius:20px;padding:14px 14px 16px;box-shadow:0 1px 3px rgba(0,0,0,0.05);
+  }
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px;}
+  .cal-head .cal-title{font-size:14.5px;font-weight:800;}
+  .cal-head button{border:none;background:rgba(120,120,128,0.12);width:26px;height:26px;border-radius:8px;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;}
+  .cal-head button:disabled{opacity:0.25;cursor:default;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+  .cal-wd{text-align:center;font-size:10.5px;font-weight:700;color:var(--sub);padding-bottom:4px;}
+  .cal-cell{
+    aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:10px;
+    font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;position:relative;background:rgba(120,120,128,0.06);
+  }
+  .cal-cell.blank{background:none;cursor:default;}
+  .cal-cell.reading{background:var(--blue-soft);color:var(--blue);}
+  .cal-cell.selected{box-shadow:0 0 0 2px var(--ink) inset;}
+  .cal-cell.is-today::after{content:'';position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--ink);}
+  .cal-cell .badge{
+    position:absolute;top:-3px;right:-3px;background:var(--blue);color:#fff;font-size:8.5px;
+    width:13px;height:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;
+  }
+
+  /* generic list card */
+  .list-card{
+    background:var(--card);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.6);
+    border-radius:20px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.05);
+  }
+  .empty-note{padding:20px 16px;text-align:center;color:var(--sub);font-size:13px;}
+
+  .book-row{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--hair);cursor:pointer;align-items:center;}
+  .book-row:last-child{border-bottom:none;}
+  .book-row:active{background:rgba(120,120,128,0.08);}
+  .book-cover{
+    width:42px;height:58px;border-radius:6px;background:#D8D8DE;flex-shrink:0;
+    background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;
+    color:var(--sub);font-size:18px;
+  }
+  .book-meta{flex:1;min-width:0;}
+  .book-title{font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .book-sub{font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .book-badges{display:flex;gap:5px;margin-top:5px;align-items:center;}
+  .status-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;}
+  .status-badge.reading{background:var(--blue-soft);color:var(--blue);}
+  .status-badge.done{background:rgba(48,209,88,0.16);color:#1a9e46;}
+  .stars{font-size:10.5px;color:#FF9F0A;letter-spacing:1px;}
+
+  /* monthly bars */
+  .month-bar-row{display:flex;align-items:center;gap:10px;padding:9px 16px;}
+  .month-bar-row .m-label{width:52px;font-size:12.5px;font-weight:700;color:var(--ink);flex-shrink:0;}
+  .month-bar-track{flex:1;background:rgba(120,120,128,0.12);border-radius:6px;height:10px;overflow:hidden;}
+  .month-bar-fill{height:100%;background:var(--blue);border-radius:6px;}
+  .month-bar-row .m-count{width:34px;text-align:right;font-size:12px;font-weight:700;color:var(--sub);flex-shrink:0;}
+
+  .add-fab-row{padding:4px 2px 0;}
+  .add-fab{
+    width:100%;background:var(--black-bar);color:#fff;border:none;border-radius:16px;
+    padding:14px;font-size:14.5px;font-weight:700;cursor:pointer;
+  }
+  .add-fab:active{opacity:0.75;}
+
+  /* modal / sheet */
+  .overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;
+    align-items:flex-end;justify-content:center;z-index:50;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    width:100%;max-width:430px;max-height:88vh;background:#F5F5F7;border-radius:24px 24px 0 0;
+    display:flex;flex-direction:column;overflow:hidden;
+    box-shadow:0 -8px 30px rgba(0,0,0,0.25);
+    animation:slideUp .22s ease-out;
+  }
+  @keyframes slideUp{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .sheet-head{
+    display:flex;align-items:center;justify-content:space-between;padding:14px 16px;
+    border-bottom:1px solid var(--hair);flex-shrink:0;
+  }
+  .sheet-head .title{font-size:16px;font-weight:800;}
+  .sheet-head button{border:none;background:rgba(120,120,128,0.15);width:28px;height:28px;border-radius:50%;font-size:15px;color:var(--ink);cursor:pointer;}
+  .sheet-body{overflow-y:auto;padding:16px;flex:1;}
+  .sheet-foot{display:flex;gap:10px;padding:14px 16px;border-top:1px solid var(--hair);flex-shrink:0;background:#F5F5F7;}
+
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;}
+  .field input[type=text], .field input[type=number], .field textarea, .field select{
+    width:100%;border:1px solid var(--hair);background:#fff;border-radius:12px;padding:11px 12px;
+    font-size:14.5px;font-family:inherit;outline:none;color:var(--ink);
+  }
+  .field textarea{min-height:90px;resize:vertical;line-height:1.5;}
+  .row-2{display:flex;gap:10px;}
+  .row-2 .field{flex:1;}
+
+  .cover-upload{
+    width:96px;height:132px;border-radius:12px;background:#E5E5EA;border:1.5px dashed #C7C7CC;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+    color:var(--sub);font-size:11px;font-weight:700;cursor:pointer;background-size:cover;background-position:center;
+    margin:0 auto 6px;
+  }
+
+  .chip-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{
+    padding:9px 14px;border-radius:999px;background:#fff;border:1px solid var(--hair);
+    font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;user-select:none;
+  }
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .chip.active.blue{background:var(--blue);border-color:var(--blue);}
+
+  .star-picker{font-size:26px;color:#D8D8DE;letter-spacing:4px;cursor:pointer;}
+  .star-picker span.on{color:#FF9F0A;}
+
+  .audio-box{background:rgba(10,132,255,0.08);border-radius:14px;padding:12px;margin-top:2px;}
+  .audio-result{font-size:13px;font-weight:700;color:var(--blue);margin-top:8px;}
+
+  .btn{flex:1;border:none;border-radius:14px;padding:13px;font-size:14.5px;font-weight:700;cursor:pointer;}
+  .btn-save{background:var(--blue);color:#fff;}
+  .btn-delete{background:rgba(255,59,48,0.12);color:var(--red);}
+  .btn:active{opacity:0.75;}
+
+  footer{text-align:center;color:var(--sub);font-size:11px;margin-top:30px;font-weight:600;opacity:0.7;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="header">
+    <p class="app-title">독서 기록</p>
+    <span class="period-pill">📚 <b>2026.08</b> ~</span>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-tile"><div class="n" id="statTotal">0</div><div class="l">전체</div></div>
+    <div class="stat-tile"><div class="n" id="statDone">0</div><div class="l">완독</div></div>
+    <div class="stat-tile"><div class="n" id="statReading">0</div><div class="l">읽는 중</div></div>
+  </div>
+
+  <p class="section-label">캘린더</p>
+  <div class="cal-card">
+    <div class="cal-head">
+      <button id="calPrev">‹</button>
+      <span class="cal-title" id="calTitle">–</span>
+      <button id="calNext">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <p class="section-label"><span id="selDateLabel">선택한 날짜</span></p>
+  <div class="list-card" id="selDateList"></div>
+  <div class="add-fab-row"><button class="add-fab" id="addFromDateBtn">+ 이 날짜에 새 책 추가</button></div>
+
+  <p class="section-label">월별 독서량</p>
+  <div class="list-card" id="monthlyStats"></div>
+
+  <p class="section-label">전체 책장</p>
+  <div class="list-card" id="shelfList"></div>
+
+  <footer>표지를 눌러 사진을 추가하고, 날짜를 눌러 기록을 확인해보세요</footer>
+</div>
+
+<!-- ---------- Editor Sheet ---------- -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="title" id="sheetTitle">새 책 추가</span>
+      <button id="closeSheet">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="cover-upload" id="coverUpload">
+        <span id="coverIcon">📷</span>
+        <span id="coverText">표지 추가</span>
+      </div>
+      <input type="file" id="coverFile" accept="image/*" style="display:none;">
+
+      <div class="field"><label>책 제목</label><input type="text" id="fTitle" placeholder="책 제목"></div>
+      <div class="row-2">
+        <div class="field"><label>저자</label><input type="text" id="fAuthor" placeholder="저자"></div>
+        <div class="field"><label>출판사</label><input type="text" id="fPublisher" placeholder="출판사"></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>시작일</label><input type="date" id="fStart"></div>
+        <div class="field"><label>종료일</label><input type="date" id="fEnd"></div>
+      </div>
+
+      <div class="field">
+        <label>상태</label>
+        <div class="chip-row">
+          <div class="chip active blue" data-status="reading" id="chipReading">읽는 중</div>
+          <div class="chip" data-status="done" id="chipDone">완독</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>형식</label>
+        <div class="chip-row">
+          <div class="chip" data-format="paper" id="chipPaper">📖 종이책</div>
+          <div class="chip" data-format="ebook" id="chipEbook">💻 전자책</div>
+          <div class="chip" data-format="audio" id="chipAudio">🎧 오디오북</div>
+        </div>
+      </div>
+
+      <div class="field" id="audioFields" style="display:none;">
+        <label>오디오북 정보</label>
+        <div class="audio-box">
+          <div class="row-2">
+            <div class="field" style="margin-bottom:0;"><label>총 재생시간(분)</label><input type="number" id="fAudioMin" placeholder="예: 480"></div>
+            <div class="field" style="margin-bottom:0;"><label>배속</label>
+              <select id="fSpeed">
+                <option value="1">1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="1.75">1.75x</option>
+                <option value="2">2.0x</option>
+                <option value="2.5">2.5x</option>
+                <option value="3">3.0x</option>
+              </select>
+            </div>
+          </div>
+          <div class="audio-result" id="audioResult"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>장르 / 태그</label>
+        <input type="text" id="fGenre" placeholder="예: 소설, 자기계발">
+      </div>
+
+      <div class="field">
+        <label>별점</label>
+        <div class="star-picker" id="starPicker">
+          <span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span><span data-v="4">★</span><span data-v="5">★</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>느낀 점</label>
+        <textarea id="fThoughts" placeholder="이 책을 읽고 느낀 점을 자유롭게 적어보세요"></textarea>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-delete" id="deleteBtn" style="display:none;">삭제</button>
+      <button class="btn btn-save" id="saveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PERIOD_START = new Date(2026,7,1); // 2026-08-01
+  const WEEKDAYS = ['일','월','화','수','목','금','토'];
+
+  function stripTime(d){return new Date(d.getFullYear(), d.getMonth(), d.getDate());}
+  function toKey(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  function keyToDate(k){ const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); }
+  function toDisplay(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return `${y}.${m}.${day}`;
+  }
+  function uid(){return 'b'+Math.random().toString(36).slice(2,10);}
+  function fmtMinutes(mins){
+    if(!mins && mins!==0) return '';
+    const h = Math.floor(mins/60), m = Math.round(mins%60);
+    return (h>0? h+'시간 ':'') + m+'분';
+  }
+
+  const today = stripTime(new Date());
+  let calMonth = new Date(PERIOD_START.getFullYear(), PERIOD_START.getMonth(), 1);
+  let selectedDate = today.getTime() >= PERIOD_START.getTime() ? today : new Date(PERIOD_START);
+  let index = []; // [{id,title,author,startDate,endDate,status,rating}]
+  let editingId = null;
+  let editorState = null;
+
+  // ---------- Storage (real browser localStorage; works on any host, incl. GitHub Pages / home screen) ----------
+  const LS_PREFIX = 'readinglog_';
+  function lsGet(key){
+    try{
+      const raw = localStorage.getItem(LS_PREFIX+key);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ console.error('불러오기 실패', e); return null; }
+  }
+  function lsSet(key, value){
+    try{ localStorage.setItem(LS_PREFIX+key, JSON.stringify(value)); return true; }
+    catch(e){ console.error('저장 실패', e); alert('저장에 실패했어요. 브라우저 저장 공간이나 시크릿 모드 여부를 확인해주세요.'); return false; }
+  }
+  function lsDel(key){
+    try{ localStorage.removeItem(LS_PREFIX+key); }catch(e){}
+  }
+
+  async function loadIndex(){
+    return lsGet('index') || [];
+  }
+  async function saveIndex(){
+    lsSet('index', index);
+  }
+  async function loadBook(id){
+    return lsGet('book:'+id);
+  }
+  async function saveBook(book){
+    lsSet('book:'+book.id, book);
+  }
+  async function deleteBookStorage(id){
+    lsDel('book:'+id);
+  }
+
+  // ---------- Overlap helper ----------
+  function overlaps(book, dateKey){
+    const d = keyToDate(dateKey).getTime();
+    const s = keyToDate(book.startDate).getTime();
+    const e = book.endDate ? keyToDate(book.endDate).getTime() : today.getTime();
+    return d>=s && d<=e;
+  }
+
+  // ---------- Stats ----------
+  function renderStats(){
+    document.getElementById('statTotal').textContent = index.length;
+    document.getElementById('statDone').textContent = index.filter(b=>b.status==='done').length;
+    document.getElementById('statReading').textContent = index.filter(b=>b.status==='reading').length;
+  }
+
+  // ---------- Calendar ----------
+  function renderCalendar(){
+    document.getElementById('calTitle').textContent = `${calMonth.getFullYear()}.${String(calMonth.getMonth()+1).padStart(2,'0')}`;
+    document.getElementById('calPrev').disabled = calMonth.getTime() <= new Date(PERIOD_START.getFullYear(), PERIOD_START.getMonth(),1).getTime();
+
+    const grid = document.getElementById('calGrid');
+    const y=calMonth.getFullYear(), m=calMonth.getMonth();
+    const firstDow = new Date(y,m,1).getDay();
+    const daysInMonth = new Date(y,m+1,0).getDate();
+
+    let html = WEEKDAYS.map(w=>`<div class="cal-wd">${w}</div>`).join('');
+    for(let i=0;i<firstDow;i++) html += `<div class="cal-cell blank"></div>`;
+
+    for(let day=1; day<=daysInMonth; day++){
+      const d = new Date(y,m,day);
+      const key = toKey(d);
+      const count = index.filter(b=>overlaps(b,key)).length;
+      let cls = 'cal-cell';
+      if(count>0) cls += ' reading';
+      if(d.getTime()===today.getTime()) cls += ' is-today';
+      if(d.getTime()===selectedDate.getTime()) cls += ' selected';
+      html += `<div class="${cls}" data-date="${key}">${day}${count>1?`<span class="badge">${count}</span>`:''}</div>`;
+    }
+    grid.innerHTML = html;
+    grid.querySelectorAll('.cal-cell[data-date]').forEach(cell=>{
+      cell.addEventListener('click', ()=>{
+        selectedDate = keyToDate(cell.getAttribute('data-date'));
+        renderCalendar();
+        renderSelectedDate();
+      });
+    });
+  }
+
+  // ---------- Selected date panel ----------
+  function renderSelectedDate(){
+    document.getElementById('selDateLabel').textContent = `${toDisplay(selectedDate)} 기록`;
+    const books = index.filter(b=>overlaps(b, toKey(selectedDate)));
+    const list = document.getElementById('selDateList');
+    if(books.length===0){
+      list.innerHTML = '<div class="empty-note">이 날짜에 읽고 있던 책이 없어요</div>';
+      return;
+    }
+    list.innerHTML = books.map(b=>bookRowHtml(b)).join('');
+    bindShelfClicks(list);
+  }
+
+  // ---------- Monthly stats ----------
+  function renderMonthly(){
+    const doneBooks = index.filter(b=>b.status==='done' && b.endDate);
+    const counts = {};
+    let latest = new Date(PERIOD_START);
+    doneBooks.forEach(b=>{
+      const d = keyToDate(b.endDate);
+      const mk = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      counts[mk] = (counts[mk]||0)+1;
+      if(d.getTime()>latest.getTime()) latest = d;
+    });
+    if(today.getTime()>latest.getTime()) latest = today;
+
+    const months = [];
+    let cursor = new Date(PERIOD_START.getFullYear(), PERIOD_START.getMonth(), 1);
+    const end = new Date(latest.getFullYear(), latest.getMonth(), 1);
+    while(cursor.getTime() <= end.getTime()){
+      const mk = `${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}`;
+      months.push({mk, label:`${cursor.getMonth()+1}월`, count:counts[mk]||0});
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth()+1, 1);
+    }
+    const max = Math.max(1, ...months.map(m=>m.count));
+    const wrap = document.getElementById('monthlyStats');
+    wrap.innerHTML = months.map(m=>`
+      <div class="month-bar-row">
+        <span class="m-label">${m.label}</span>
+        <div class="month-bar-track"><div class="month-bar-fill" style="width:${(m.count/max*100)}%"></div></div>
+        <span class="m-count">${m.count}권</span>
+      </div>
+    `).join('');
+  }
+
+  // ---------- Shelf ----------
+  function bookRowHtml(b){
+    const stars = '★'.repeat(b.rating||0) + '☆'.repeat(5-(b.rating||0));
+    const statusLabel = b.status==='done' ? '완독' : '읽는 중';
+    return `<div class="book-row" data-id="${b.id}">
+      <div class="book-cover" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':'📕'}</div>
+      <div class="book-meta">
+        <div class="book-title">${b.title||'(제목 없음)'}</div>
+        <div class="book-sub">${b.author||''}${b.author&&b.publisher?' · ':''}${b.publisher||''}</div>
+        <div class="book-badges">
+          <span class="status-badge ${b.status}">${statusLabel}</span>
+          <span class="stars">${stars}</span>
+        </div>
+      </div>
+    </div>`;
+  }
+  function renderShelf(){
+    const wrap = document.getElementById('shelfList');
+    if(index.length===0){
+      wrap.innerHTML = '<div class="empty-note">아직 등록된 책이 없어요</div>';
+      return;
+    }
+    const sorted = [...index].sort((a,b)=> (b.startDate||'').localeCompare(a.startDate||''));
+    wrap.innerHTML = sorted.map(bookRowHtml).join('');
+    bindShelfClicks(wrap);
+  }
+  function bindShelfClicks(container){
+    container.querySelectorAll('.book-row').forEach(row=>{
+      row.addEventListener('click', ()=> openEditor(row.getAttribute('data-id')));
+    });
+  }
+
+  function renderAll(){
+    renderStats();
+    renderCalendar();
+    renderSelectedDate();
+    renderMonthly();
+    renderShelf();
+  }
+
+  // ---------- Editor ----------
+  function blankEditorState(){
+    return {
+      id:null, title:'', author:'', publisher:'',
+      startDate: toKey(selectedDate), endDate:'',
+      status:'reading', formats:{paper:false, ebook:false, audio:false},
+      audioMinutes:'', audioSpeed:1, rating:0, genre:'', thoughts:'', cover:''
+    };
+  }
+
+  function fillEditorUI(){
+    document.getElementById('sheetTitle').textContent = editingId ? '책 정보 수정' : '새 책 추가';
+    document.getElementById('deleteBtn').style.display = editingId ? 'block' : 'none';
+    document.getElementById('fTitle').value = editorState.title;
+    document.getElementById('fAuthor').value = editorState.author;
+    document.getElementById('fPublisher').value = editorState.publisher;
+    document.getElementById('fStart').value = editorState.startDate;
+    document.getElementById('fEnd').value = editorState.endDate;
+    document.getElementById('fGenre').value = editorState.genre;
+    document.getElementById('fThoughts').value = editorState.thoughts;
+    document.getElementById('fAudioMin').value = editorState.audioMinutes;
+    document.getElementById('fSpeed').value = editorState.audioSpeed;
+
+    document.getElementById('chipReading').classList.toggle('active', editorState.status==='reading');
+    document.getElementById('chipReading').classList.toggle('blue', editorState.status==='reading');
+    document.getElementById('chipDone').classList.toggle('active', editorState.status==='done');
+    document.getElementById('chipDone').classList.toggle('blue', editorState.status==='done');
+
+    document.getElementById('chipPaper').classList.toggle('active', editorState.formats.paper);
+    document.getElementById('chipEbook').classList.toggle('active', editorState.formats.ebook);
+    document.getElementById('chipAudio').classList.toggle('active', editorState.formats.audio);
+    document.getElementById('audioFields').style.display = editorState.formats.audio ? 'block' : 'none';
+    updateAudioResult();
+
+    const cover = document.getElementById('coverUpload');
+    if(editorState.cover){
+      cover.style.backgroundImage = `url('${editorState.cover}')`;
+      document.getElementById('coverIcon').style.display='none';
+      document.getElementById('coverText').style.display='none';
+    }else{
+      cover.style.backgroundImage = '';
+      document.getElementById('coverIcon').style.display='inline';
+      document.getElementById('coverText').style.display='inline';
+    }
+    renderStars();
+  }
+
+  function renderStars(){
+    document.querySelectorAll('#starPicker span').forEach(s=>{
+      s.classList.toggle('on', Number(s.getAttribute('data-v')) <= editorState.rating);
+    });
+  }
+
+  function updateAudioResult(){
+    const box = document.getElementById('audioResult');
+    const mins = parseFloat(editorState.audioMinutes);
+    const speed = parseFloat(editorState.audioSpeed)||1;
+    if(!mins || mins<=0){ box.textContent=''; return; }
+    const actual = mins / speed;
+    box.textContent = `${speed}배속으로 들으면 실제 소요 시간 약 ${fmtMinutes(actual)} (원본 ${fmtMinutes(mins)})`;
+  }
+
+  async function openEditor(id){
+    editingId = id || null;
+    if(id){
+      const b = await loadBook(id);
+      editorState = b || blankEditorState();
+      editorState.id = id;
+    }else{
+      editorState = blankEditorState();
+    }
+    fillEditorUI();
+    document.getElementById('overlay').classList.add('open');
+  }
+  function closeEditor(){
+    document.getElementById('overlay').classList.remove('open');
+  }
+
+  document.getElementById('addFromDateBtn').addEventListener('click', ()=> openEditor(null));
+  document.getElementById('closeSheet').addEventListener('click', closeEditor);
+  document.getElementById('overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay') closeEditor(); });
+
+  ['fTitle','fAuthor','fPublisher','fStart','fEnd','fGenre','fThoughts'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', (e)=>{
+      const map = {fTitle:'title',fAuthor:'author',fPublisher:'publisher',fStart:'startDate',fEnd:'endDate',fGenre:'genre',fThoughts:'thoughts'};
+      editorState[map[id]] = e.target.value;
+    });
+  });
+  document.getElementById('fAudioMin').addEventListener('input', (e)=>{ editorState.audioMinutes = e.target.value; updateAudioResult(); });
+  document.getElementById('fSpeed').addEventListener('change', (e)=>{ editorState.audioSpeed = e.target.value; updateAudioResult(); });
+
+  document.getElementById('chipReading').addEventListener('click', ()=>{ editorState.status='reading'; fillEditorUI(); });
+  document.getElementById('chipDone').addEventListener('click', ()=>{ editorState.status='done'; fillEditorUI(); });
+  document.getElementById('fEnd').addEventListener('change', (e)=>{
+    if(e.target.value){ editorState.status='done'; fillEditorUI(); }
+  });
+
+  document.getElementById('chipPaper').addEventListener('click', ()=>{ editorState.formats.paper=!editorState.formats.paper; fillEditorUI(); });
+  document.getElementById('chipEbook').addEventListener('click', ()=>{ editorState.formats.ebook=!editorState.formats.ebook; fillEditorUI(); });
+  document.getElementById('chipAudio').addEventListener('click', ()=>{ editorState.formats.audio=!editorState.formats.audio; fillEditorUI(); });
+
+  document.getElementById('starPicker').addEventListener('click', (e)=>{
+    const v = e.target.getAttribute('data-v');
+    if(!v) return;
+    editorState.rating = editorState.rating===Number(v) ? 0 : Number(v);
+    renderStars();
+  });
+
+  document.getElementById('coverUpload').addEventListener('click', ()=> document.getElementById('coverFile').click());
+  document.getElementById('coverFile').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      const img = new Image();
+      img.onload = function(){
+        const maxW = 320;
+        const scale = Math.min(1, maxW/img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width*scale;
+        canvas.height = img.height*scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        editorState.cover = canvas.toDataURL('image/jpeg', 0.65);
+        fillEditorUI();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', async ()=>{
+    if(!editorState.title.trim()){
+      alert('책 제목을 입력해주세요');
+      return;
+    }
+    if(!editorState.id) editorState.id = uid();
+    await saveBook(editorState);
+
+    const summary = {
+      id:editorState.id, title:editorState.title, author:editorState.author,
+      startDate:editorState.startDate, endDate:editorState.endDate,
+      status:editorState.status, rating:editorState.rating, cover:editorState.cover
+    };
+    const pos = index.findIndex(b=>b.id===editorState.id);
+    if(pos>=0) index[pos] = summary; else index.push(summary);
+    await saveIndex();
+
+    closeEditor();
+    renderAll();
+  });
+
+  document.getElementById('deleteBtn').addEventListener('click', async ()=>{
+    if(!editingId) return;
+    if(!confirm('이 책 기록을 삭제할까요?')) return;
+    await deleteBookStorage(editingId);
+    index = index.filter(b=>b.id!==editingId);
+    await saveIndex();
+    closeEditor();
+    renderAll();
+  });
+
+  document.getElementById('calPrev').addEventListener('click', ()=>{
+    if(calMonth.getTime() <= new Date(PERIOD_START.getFullYear(),PERIOD_START.getMonth(),1).getTime()) return;
+    calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()-1, 1);
+    renderCalendar();
+  });
+  document.getElementById('calNext').addEventListener('click', ()=>{
+    calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1);
+    renderCalendar();
+  });
+
+  // ---------- Init ----------
+  (async function init(){
+    index = await loadIndex();
+    renderAll();
+  })();
+})();
+</script>
+</body>
+</html>
